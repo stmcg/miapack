@@ -1,4 +1,8 @@
-get_aipw_CI <- function(mia_res, conf){
+get_aipw_CI <- function(mia_res, conf, type = 'wald'){
+  if (type == 'wald_log' &&
+      (is.null(mia_res$X_values_2) || mia_res$contrast_type != 'ratio')){
+    stop("The confidence interval type 'wald_log' can only be used when estimating a ratio.", call. = FALSE)
+  }
   n_folds <- length(mia_res$fit_outer)
   if (n_folds == 1 && (mia_res$Y_method == 'SuperLearner' ||
                        mia_res$pi_method == 'SuperLearner')){
@@ -66,12 +70,20 @@ get_aipw_CI <- function(mia_res, conf){
       }
       se_contrast <- sqrt(var_contrast)
       se <- c(se, contrast_est = se_contrast)
-      ci_contrast <- get_aipw_wald_ci(mia_res$contrast_est, se_contrast, z)
+      if (type == 'wald_log'){
+        if (mia_res$contrast_est <= 0){
+          stop("The confidence interval cannot be constructed on the log scale because the estimated ratio is not positive.", call. = FALSE)
+        }
+        se_log <- se_contrast / mia_res$contrast_est
+        ci_contrast <- exp(get_aipw_wald_ci(log(mia_res$contrast_est), se_log, z))
+      } else {
+        ci_contrast <- get_aipw_wald_ci(mia_res$contrast_est, se_contrast, z)
+      }
     }
   }
   names(se) <- c(mean_names, if (!is.null(ci_contrast)) 'contrast_est')
   out <- list(ci_1 = ci_1, ci_2 = ci_2, ci_contrast = ci_contrast,
-              bres = NULL, n_boot = NULL, type = 'wald', conf = conf,
+              bres = NULL, n_boot = NULL, type = type, conf = conf,
               mia_res = mia_res, vcov_mean = vcov_mean,
               vcov_mean_fold = vcov_mean_fold, se = se)
   class(out) <- 'mia_ci'

@@ -54,6 +54,33 @@ test_that("get_CI applies the delta method to the ratio of averaged means", {
                res$contrast_est + c(-1, 1) * stats::qnorm(0.975) * se_ratio)
   # The covariance between the two means is not generally zero.
   expect_true(abs(res_ci$vcov_mean[1, 2]) > 1e-8)
+
+  # Constructing the confidence interval on the log scale
+  res_ci_log <- get_CI(res, type = 'wald_log')
+  g_log <- c(1 / res$mean_est_1, -1 / res$mean_est_2)
+  se_log <- sqrt(drop(t(g_log) %*% res_ci$vcov_mean %*% g_log))
+
+  expect_equal(unname(res_ci_log$ci_contrast),
+               exp(log(res$contrast_est) + c(-1, 1) * stats::qnorm(0.975) * se_log))
+  expect_equal(res_ci_log$type, 'wald_log')
+  expect_equal(res_ci_log$ci_1, res_ci$ci_1)
+  expect_equal(res_ci_log$ci_2, res_ci$ci_2)
+  expect_equal(res_ci_log$se, res_ci$se)
+  expect_equal(res_ci_log$vcov_mean, res_ci$vcov_mean)
+  expect_output(print(res_ci_log), "WALD CONFIDENCE INTERVALS")
+
+  # Checking that nonpositive ratio estimates are not supported
+  # when constructing confidence intervals on the log scale
+  res_neg <- res
+  res_neg$mean_est_1 <- -abs(res$mean_est_1)
+  res_neg$contrast_est <- res_neg$mean_est_1 / res_neg$mean_est_2
+  expect_error(get_CI(res_neg, type = 'wald_log'), "not positive")
+  expect_true(all(is.finite(get_CI(res_neg)$ci_contrast)))
+
+  res_zero <- res
+  res_zero$mean_est_1 <- 0
+  res_zero$contrast_est <- 0
+  expect_error(get_CI(res_zero, type = 'wald_log'), "not positive")
 })
 
 test_that("get_CI supports AIPW marginal means without cross fitting", {

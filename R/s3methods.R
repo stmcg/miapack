@@ -96,7 +96,7 @@ print.mia_ci <- function(x, digits = 4, ...){
     stop("Argument 'x' must be an object of class \"mia_ci\".")
   }
 
-  if (identical(x$type, 'wald')){
+  if (x$type %in% c('wald', 'wald_log')){
     cat('WALD CONFIDENCE INTERVALS FOR MIA METHOD\n')
     cat("========================================\n\n")
   } else {
@@ -106,7 +106,7 @@ print.mia_ci <- function(x, digits = 4, ...){
   cat("Setting:\n")
   cat(sprintf("  %-24s %s\n", "Confidence level:", x$conf))
   cat(sprintf("  %-24s %s\n", "Interval type:", x$type))
-  if (!identical(x$type, 'wald')){
+  if (!x$type %in% c('wald', 'wald_log')){
     cat(sprintf("  %-24s %s\n", "Number of replicates:", x$n_boot))
   }
   # ci_res_name <- x$type

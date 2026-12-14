@@ -4,7 +4,7 @@
 #'
 #' @param mia_res Output from the \code{\link{mia_nice}}, \code{\link{mia_ice}}, or \code{\link{mia_aipw}} function.
 #' @param n_boot Numeric scalar specifying the number of bootstrap replicates to use. Only used for the NICE and ICE approaches.
-#' @param type Character string specifying the type of confidence interval. For the NICE and ICE approaches, the options are \code{"norm"}, \code{"basic"}, \code{"perc"} (default), and \code{"bca"}. For the AIPW approach, the only option is \code{"wald"} (default). If \code{NULL}, the default for the corresponding approach is used.
+#' @param type Character string specifying the type of confidence interval. For the NICE and ICE approaches, the options are \code{"norm"}, \code{"basic"}, \code{"perc"} (default), and \code{"bca"}. For the AIPW approach, the options are \code{"wald"} (default) and \code{"wald_log"} (see Details). If \code{NULL}, the default for the corresponding approach is used.
 #' @param conf Numeric scalar specifying the level of the confidence interval. The default is \code{0.95}.
 #' @param boot_args A list of additional arguments to pass to the \code{\link[boot]{boot}} function. Note that this includes parallelization options. Only used for the NICE and ICE approaches.
 #' @param boot.ci_args A list of additional arguments to pass to the \code{\link[boot]{boot.ci}} function. Only used for the NICE and ICE approaches.
@@ -17,7 +17,7 @@
 #' \item{bres}{An object of class "boot" containing the output of the \code{\link[boot]{boot}} function for the NICE and ICE approaches. Users can access the bootstrap replicates through the element \code{t} in this object. \code{NULL} for the AIPW approach.}
 #' \item{vcov_mean}{Estimated variance-covariance matrix of the conditional mean estimate(s) (AIPW approach only).}
 #' \item{vcov_mean_fold}{List of the variance-covariance matrices of the conditional mean estimate(s) within each fold (AIPW approach only).}
-#' \item{se}{Named numeric vector of estimated standard errors for the conditional mean estimate(s) and contrast (if applicable) (AIPW approach only).}
+#' \item{se}{Named numeric vector of estimated standard errors for the conditional mean estimate(s) and contrast (if applicable) on the original scale (AIPW approach only).}
 #' \item{...}{additional elements}
 #'
 #' @details
@@ -39,6 +39,10 @@
 #' (e.g., at rates of \eqn{o_p(n^{-1/4})} in L2 norm when cross fitting is performed),
 #' in addition to other regularity conditions. See Section 4.2 of the supplement
 #' of Mathur et al. (2026) for further discussion.
+#'
+#' When estimating a ratio, the confidence interval for the ratio can be
+#' constructed on the log scale and back-transformed to the original scale
+#' by specifying \code{type = "wald_log"}.
 #'
 #' @seealso \code{\link{mia_nice}}, \code{\link{mia_ice}}, \code{\link{mia_aipw}},
 #' \code{\link{print.mia_ci}}
@@ -77,14 +81,14 @@ get_CI <- function(mia_res, n_boot = 1000, type = NULL, conf = 0.95,
     if (is.null(type)){
       type <- 'wald'
     }
-    if (!identical(type, 'wald')){
-      stop("The argument 'type' must be set to 'wald' for the AIPW approach.", call. = FALSE)
+    if (!identical(type, 'wald') && !identical(type, 'wald_log')){
+      stop("The argument 'type' must be set to either 'wald' or 'wald_log' for the AIPW approach.", call. = FALSE)
     }
     if (!is.numeric(conf) || length(conf) != 1 || !is.finite(conf) ||
         conf <= 0 || conf >= 1){
       stop("The argument 'conf' must be a numeric scalar between 0 and 1 (exclusive).", call. = FALSE)
     }
-    return(get_aipw_CI(mia_res = mia_res, conf = conf))
+    return(get_aipw_CI(mia_res = mia_res, conf = conf, type = type))
   }
   if (is.null(type)){
     type <- 'perc'
