@@ -203,23 +203,6 @@ test_that("mia_aipw errors on invalid number of folds", {
 })
 
 
-test_that("get_CI clearly rejects mia_aipw objects while inference is not implemented", {
-  set.seed(1234)
-  res <- mia_aipw(data = dat.sim,
-                  X_names = c("X1", "X2"),
-                  X_values_1 = c(0, 1),
-                  Y_model = Y ~ W + X1 + X2,
-                  pi_model = R_Y ~ W + X1 + X2,
-                  outer_model = psi_hat ~ X1 * X2,
-                  n_folds = 2)
-
-  expect_error(
-    get_CI(res, n_boot = 10, show_progress = FALSE),
-    "Confidence intervals are not currently implemented for mia_aipw objects"
-  )
-})
-
-
 test_that("mia_aipw constructs the AIPW pseudo-outcome correctly", {
   set.seed(1234)
   res <- mia_aipw(data = dat.sim,

@@ -17,7 +17,7 @@
 #' (see the \strong{Estimation algorithm} section for more details).
 #' The function supports estimating \eqn{\mu_{\text{MIA}}(x_1)} and
 #' \eqn{\mu_{\text{MIA}}(x_2)}, as well as differences and ratios between these
-#' quantities. \emph{This function currently implements point estimation only.}
+#' quantities.
 #'
 #' @param data Data frame containing the observed data.
 #' @param X_names Vector of character strings specifying the name(s) of the
@@ -98,7 +98,7 @@
 #' \item{...}{additional elements}
 #'
 #' @seealso \code{\link{mia_ice}}, \code{\link{mia_nice}},
-#' \code{\link{print.mia}}
+#' \code{\link{print.mia}}, \code{\link{get_CI}}
 #'
 #' @details
 #'

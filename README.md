@@ -67,14 +67,14 @@ where $`R_W`$ and $`R_X`$ are indicators of non-missing values of $`W`$
 and $`X`$, respectively, and $`M`$ is an indicator of a complete case
 pattern (i.e., $`Y`$, $`X`$, and $`W`$ are non-missing).
 
-The package provides two estimators of this identifying functional,
-referred to as the noniterative conditional expectation (NICE) and
-iterative conditional expectation (ICE) approaches. The `mia_nice`
-function applies the NICE approach and the `mia_ice` function applies
-the ICE approach. Both functions obtain point estimates of the
-identifying functionals of $`\mu_{\text{MIA}}(x_1)`$ and
-$`\mu_{\text{MIA}}(x_2)`$ as well as contrasts between them
-(differences, ratios).
+The package provides three estimators of this identifying functional,
+referred to as the noniterative conditional expectation (NICE),
+iterative conditional expectation (ICE), and augmented inverse
+probability weighted (AIPW) approaches. The `mia_nice`, `mia_ice`, and
+`mia_aipw` functions implement these approaches, respectively. Each
+function obtain point estimates of the identifying functionals of
+$`\mu_{\text{MIA}}(x_1)`$ and $`\mu_{\text{MIA}}(x_2)`$ as well as
+contrasts between them (differences, ratios).
 
 #### MIA Method via Noniterative Conditional Expectation
 
@@ -228,4 +228,102 @@ get_CI(res_ice, n_boot = 100, type = 'perc')
 #>   CI for mean:             (-0.2624, -0.0551)
 #> 
 #>   CI for difference:       (2.1676, 2.4621)
+```
+
+#### MIA Method via Augmented Inverse Probability Weighting
+
+The `mia_aipw` function implements the AIPW approach to estimate
+$`\mu_{\text{MIA}}(x)`$. The AIPW approach is based on re-expressing the
+identifying functional as
+``` math
+\mu_{\text{MIA}}(x) = E [ \psi \mid X=x, R_W = R_X = 1 ]
+```
+where $`\psi`$ is a pseudo-outcome defined among units with $`X`$ and
+$`W`$ observed as
+``` math
+\psi = Q(X,W) + \frac{R_Y}{\pi(X,W)} \{Y - Q(X,W)\}
+```
+and $`R_Y`$ is an indicator of a non-missing value of $`Y`$.
+
+The `mia_aipw` function requires specifying the following regression
+models:
+
+- `Y_model`: Formula for the outcome model
+  $`Q(X,W) = E [ Y \mid X,W,M=1 ]`$.
+- `pi_model`: Formula for the model for the probability that $`Y`$ is
+  observed, $`\pi(X,W) = P(R_Y = 1 \mid X,W,R_W = R_X = 1)`$. The
+  left-hand side must be `R_Y`, which is generated internally.
+- `outer_model`: Formula for the outer regression of the estimated
+  pseudo-outcomes on $`X`$, corresponding to
+  $`E [ \hat{\psi} \mid X,R_W = R_X = 1 ]`$. The left-hand side must be
+  `psi_hat`, which denotes the estimated pseudo-outcome $`\hat{\psi}`$
+  obtained by replacing $`Q(X,W)`$ and $`\pi(X,W)`$ with their estimates
+  in the expression above, and the right-hand side may depend only on
+  the variable(s) in `X_names`.
+
+The nuisance functions $`Q(X,W)`$ and $`\pi(X,W)`$ can be estimated
+using generalized linear models or SuperLearner, as specified by
+`Y_method` and `pi_method`, respectively. The outer regression is fit
+using a linear model. The `mia_aipw` function also supports cross
+fitting, where the nuisance functions are estimated in a separate
+subsample from that used to fit the outer regression.
+
+As with the `mia_nice` and `mia_ice` functions, the `mia_aipw` function
+requires specifying the names of the variable(s) $`X`$ by `X_names` and
+their values $`x_1`$ and $`x_2`$ by `X_values_1` and `X_values_2`.
+
+An application of `mia_aipw` to the same estimands is given below. Here
+we estimate both nuisance functions using generalized linear models and
+specify an outer regression model that is saturated with respect to the
+binary predictors `X1` and `X2`.
+
+``` r
+res_aipw <- mia_aipw(data = dat.sim,
+                     X_names = c("X1", "X2"),
+                     X_values_1 = c(0, 1), X_values_2 = c(0, 0),
+                     Y_model = Y ~ W + X1 + X2,
+                     pi_model = R_Y ~ W + X1 + X2,
+                     outer_model = psi_hat ~ X1 * X2)
+res_aipw
+#> MIA METHOD FOR CONDITIONAL MEAN ESTIMATION
+#> ==========================================
+#> 
+#> Setting:
+#>   Method:                      Augmented inverse probability weighting (AIPW)
+#>   Outcome variable type:       continuous
+#> 
+#> Results:
+#>   Predictor values:            X1=0, X2=1
+#>   Mean estimate:               1.9903
+#> 
+#>   Predictor values:            X1=0, X2=0
+#>   Mean estimate:               -0.0329
+#> 
+#>   Mean difference estimate:    2.0232
+```
+
+As with the NICE and ICE approaches, confidence intervals can be
+obtained by applying the `get_CI` function to the output of `mia_aipw`.
+For the AIPW approach, Wald confidence intervals are constructed
+analytically using a sandwich variance estimator rather than by
+bootstrapping.
+
+``` r
+get_CI(res_aipw)
+#> WALD CONFIDENCE INTERVALS FOR MIA METHOD
+#> ========================================
+#> 
+#> Setting:
+#>   Confidence level:        0.95
+#>   Interval type:           wald
+#>   Number of folds:         1
+#> 
+#> Results:
+#>   Predictor values:        X1=0, X2=1
+#>   CI for mean:             (1.8925, 2.0881)
+#> 
+#>   Predictor values:        X1=0, X2=0
+#>   CI for mean:             (-0.1397, 0.0740)
+#> 
+#>   CI for difference:       (1.8783, 2.1681)
 ```

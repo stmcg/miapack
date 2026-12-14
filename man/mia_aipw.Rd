@@ -132,7 +132,7 @@ observed, and then regresses this pseudo-outcome on \eqn{X}
 (see the \strong{Estimation algorithm} section for more details).
 The function supports estimating \eqn{\mu_{\text{MIA}}(x_1)} and
 \eqn{\mu_{\text{MIA}}(x_2)}, as well as differences and ratios between these
-quantities. \emph{This function currently implements point estimation only.}
+quantities.
 }
 \details{
 \strong{Nuisance function estimation:}
@@ -220,5 +220,5 @@ Mathur MB, Seaman S, Zhang W, McGrath S, Shpitser I. (2026). \emph{Estimating co
 }
 \seealso{
 \code{\link{mia_ice}}, \code{\link{mia_nice}},
-\code{\link{print.mia}}
+\code{\link{print.mia}}, \code{\link{get_CI}}
 }
