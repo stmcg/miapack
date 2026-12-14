@@ -39,7 +39,10 @@ BugReports: https://github.com/stmcg/miapack/issues
 Imports: boot, nnet, progress, sandwich
 Depends: 
     R (>= 2.10)
-Suggests: 
+Suggests:
     SuperLearner,
-    testthat (>= 3.0.0)
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown (>= 2.12)
+VignetteBuilder: knitr, rmarkdown
 Config/testthat/edition: 3
