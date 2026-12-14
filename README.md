@@ -72,7 +72,7 @@ referred to as the noniterative conditional expectation (NICE),
 iterative conditional expectation (ICE), and augmented inverse
 probability weighted (AIPW) approaches. The `mia_nice`, `mia_ice`, and
 `mia_aipw` functions implement these approaches, respectively. Each
-function obtain point estimates of the identifying functionals of
+function obtains point estimates of the identifying functionals of
 $`\mu_{\text{MIA}}(x_1)`$ and $`\mu_{\text{MIA}}(x_2)`$ as well as
 contrasts between them (differences, ratios).
 
@@ -92,7 +92,18 @@ $`W`$ observed as
 ``` math
 \psi = Q(X,W) + \frac{R_Y}{\pi(X,W)} \{Y - Q(X,W)\}
 ```
-and $`R_Y`$ is an indicator of a non-missing value of $`Y`$.
+and $`R_Y`$ is an indicator of a non-missing value of $`Y`$. Here,
+$`Q(X,W) = E [ Y \mid X,W,M=1 ]`$ is the conditional outcome mean among
+complete cases and $`\pi(X,W) = P(R_Y = 1 \mid X,W,R_W = R_X = 1)`$ is
+the conditional probability that $`Y`$ is observed among units with
+$`X`$ and $`W`$ observed.
+
+Specifically, the AIPW approach involves (i) estimating the nuisance
+functions $`Q(X,W)`$ and $`\pi(X,W)`$, (ii) substituting their estimates
+into the expression above to compute the estimated pseudo-outcome
+$`\hat{\psi}`$ for each unit with $`X`$ and $`W`$ observed, and (iii)
+regressing these estimated pseudo-outcomes on $`X`$ and taking the
+prediction at $`X = x`$ as the estimate of $`\mu_{\text{MIA}}(x)`$.
 
 The `mia_aipw` function requires specifying the following regression
 models:
@@ -118,8 +129,8 @@ fitting, where the nuisance functions are estimated in a separate
 subsample from that used to fit the outer regression.
 
 The function also requires specifying the names of the variable(s) $`X`$
-by `X_names` and their values $`x_1`$ and $`x_2`$ by `X_values_1` and
-`X_values_2`, respectively.
+by `X_names` and their values $`x_1`$ by `X_values_1`. Optionally, a
+second set of values $`x_2`$ can be specified by `X_values_2`.
 
 An application of `mia_aipw` to estimate
 $`\mu_{\text{MIA}}(x_{1,1} = 0, x_{1,2} = 1)`$ and
