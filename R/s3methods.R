@@ -6,7 +6,8 @@
 #' @param digits Integer specifying the number of decimal places to display.
 #' @param ... Other arguments (ignored).
 #' @return No value is returned.
-#' @seealso \code{\link{mia_nice}}, \code{\link{mia_ice}}
+#' @seealso \code{\link{mia_nice}}, \code{\link{mia_ice}},
+#' \code{\link{mia_aipw}}
 #'
 #' @examples
 #' res <- mia_nice(data = dat.sim,
@@ -27,12 +28,14 @@ print.mia <- function(x, digits = 4, ...){
   cat("Setting:\n")
   method_label <- if (!is.null(x$method) && x$method == 'ice'){
     'Iterative conditional expectation (ICE)'
+  } else if (!is.null(x$method) && x$method == 'aipw'){
+    'Augmented inverse probability weighting (AIPW)'
   } else {
     'Noniterative conditional expectation (NICE)'
   }
   cat(sprintf("  %-28s %s\n", "Method:", method_label))
   cat(sprintf("  %-28s %s\n", "Outcome variable type:", x$Y_type))
-  if (is.null(x$method) || x$method != 'ice'){
+  if (is.null(x$method) || x$method == 'nice'){
     W_info_components <- paste0(x$W_type, " (", x$W_names, ")")
     W_info <- paste(W_info_components, collapse = ", ")
     cat(sprintf("  %-28s %s\n", "Auxiliary variable(s) type:", W_info))
@@ -40,13 +43,21 @@ print.mia <- function(x, digits = 4, ...){
 
 
   cat("\nResults:\n")
-  X_temp <- paste(paste0(x$X_names, "=", x$X_values_1), collapse = ", ")
+  if (length(x$X_names) == 0){
+    X_temp <- "(marginal)"
+  } else {
+    X_temp <- paste(paste0(x$X_names, "=", x$X_values_1), collapse = ", ")
+  }
   cat(sprintf("  %-28s %s\n", "Predictor values:", X_temp))
   cat(sprintf("  %-28s %s\n", "Mean estimate:",
               formatC(x$mean_est_1, digits = digits, format = "f")))
 
   if (!is.null(x$X_values_2)){
-    X_temp_2 <- paste(paste0(x$X_names, "=", x$X_values_2), collapse = ", ")
+    if (length(x$X_names) == 0){
+      X_temp_2 <- "(marginal)"
+    } else {
+      X_temp_2 <- paste(paste0(x$X_names, "=", x$X_values_2), collapse = ", ")
+    }
     cat(sprintf("\n  %-28s %s\n", "Predictor values:", X_temp_2))
     cat(sprintf("  %-28s %s\n", "Mean estimate:",
                 formatC(x$mean_est_2, digits = digits, format = "f")))
@@ -85,13 +96,19 @@ print.mia_ci <- function(x, digits = 4, ...){
     stop("Argument 'x' must be an object of class \"mia_ci\".")
   }
 
-  cat('BOOTSTRAP CONFIDENCE INTERVALS FOR MIA METHOD\n')
-  cat("=============================================\n\n")
+  if (x$type %in% c('wald', 'wald_log')){
+    cat('WALD CONFIDENCE INTERVALS FOR MIA METHOD\n')
+    cat("========================================\n\n")
+  } else {
+    cat('BOOTSTRAP CONFIDENCE INTERVALS FOR MIA METHOD\n')
+    cat("=============================================\n\n")
+  }
   cat("Setting:\n")
   cat(sprintf("  %-24s %s\n", "Confidence level:", x$conf))
   cat(sprintf("  %-24s %s\n", "Interval type:", x$type))
-  cat(sprintf("  %-24s %s\n", "Number of replicates:", x$n_boot))
-
+  if (!x$type %in% c('wald', 'wald_log')){
+    cat(sprintf("  %-24s %s\n", "Number of replicates:", x$n_boot))
+  }
   # ci_res_name <- x$type
   # if (ci_res_name == 'perc'){
   #   ci_res_name <- 'percent'
@@ -100,22 +117,30 @@ print.mia_ci <- function(x, digits = 4, ...){
   # }
 
   cat("\nResults:\n")
-  X_temp <- paste(paste0(x$mia_res$X_names, "=", x$mia_res$X_values_1), collapse = ", ")
+  if (length(x$mia_res$X_names) == 0){
+    X_temp <- "(marginal)"
+  } else {
+    X_temp <- paste(paste0(x$mia_res$X_names, "=", x$mia_res$X_values_1), collapse = ", ")
+  }
   cat(sprintf("  %-24s %s\n", "Predictor values:", X_temp))
   # cat(sprintf("  %-24s %s\n", "Mean estimate:",
   #             formatC(x$mia_res$mean_est_1, digits = digits, format = "f")))
-  ci_vals_1 <- x$ci_1[[4]][4:5]
+  ci_vals_1 <- get_ci_bounds(x$ci_1)
   ci_string_1 <- paste0("(", formatC(ci_vals_1[1], digits = digits, format = "f"),
                         ', ', formatC(ci_vals_1[2], digits = digits, format = "f"),
                         ')')
   cat(sprintf("  %-24s %s\n", "CI for mean: ", ci_string_1))
 
   if (!is.null(x$mia_res$X_values_2)){
-    X_temp_2 <- paste(paste0(x$mia_res$X_names, "=", x$mia_res$X_values_2), collapse = ", ")
+    if (length(x$mia_res$X_names) == 0){
+      X_temp_2 <- "(marginal)"
+    } else {
+      X_temp_2 <- paste(paste0(x$mia_res$X_names, "=", x$mia_res$X_values_2), collapse = ", ")
+    }
     cat(sprintf("\n  %-24s %s\n", "Predictor values:", X_temp_2))
     # cat(sprintf("  %-24s %s\n", "Mean estimate:",
     #             formatC(x$mia_res$mean_est_2, digits = digits, format = "f")))
-    ci_vals_2 <- x$ci_2[[4]][4:5]
+    ci_vals_2 <- get_ci_bounds(x$ci_2)
     ci_string_2 <- paste0("(", formatC(ci_vals_2[1], digits = digits, format = "f"),
                           ', ', formatC(ci_vals_2[2], digits = digits, format = "f"),
                           ')')
@@ -124,11 +149,18 @@ print.mia_ci <- function(x, digits = 4, ...){
     if (!is.na(x$mia_res$contrast_est)){
       # cat(sprintf("\n  %-24s %s\n", paste0('Mean ', x$mia_res$contrast_type, ' estimate:'),
       #             formatC(x$mia_res$contrast_est, digits = digits, format = "f")))
-      ci_vals_contrast <- x$ci_contrast[[4]][4:5]
+      ci_vals_contrast <- get_ci_bounds(x$ci_contrast)
       ci_string_contrast <- paste0("(", formatC(ci_vals_contrast[1], digits = digits, format = "f"),
                             ', ', formatC(ci_vals_contrast[2], digits = digits, format = "f"),
                             ')')
       cat(sprintf("\n  %-24s %s\n", paste0("CI for ", x$mia_res$contrast_type, ':'), ci_string_contrast))
     }
   }
+}
+
+get_ci_bounds <- function(ci){
+  if (inherits(ci, 'bootci')){
+    return(utils::tail(as.numeric(ci[[4]]), 2))
+  }
+  return(ci)
 }

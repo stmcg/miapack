@@ -2,12 +2,12 @@
 % Please edit documentation in R/bootstrap.R
 \name{get_CI}
 \alias{get_CI}
-\title{Bootstrap-based confidence intervals for MIA}
+\title{Confidence intervals for MIA}
 \usage{
 get_CI(
   mia_res,
   n_boot = 1000,
-  type = "perc",
+  type = NULL,
   conf = 0.95,
   boot_args = list(),
   boot.ci_args = list(),
@@ -15,32 +15,57 @@ get_CI(
 )
 }
 \arguments{
-\item{mia_res}{Output from the \code{\link{mia_nice}} or \code{\link{mia_ice}} function.}
+\item{mia_res}{Output from the \code{\link{mia_nice}}, \code{\link{mia_ice}}, or \code{\link{mia_aipw}} function.}
 
-\item{n_boot}{Numeric scalar specifying the number of bootstrap replicates to use}
+\item{n_boot}{Numeric scalar specifying the number of bootstrap replicates to use. Only used for the NICE and ICE approaches.}
 
-\item{type}{Character string specifying the type of confidence interval. The options are \code{"norm"}, \code{"basic"}, \code{"perc"}, and \code{"bca"}.}
+\item{type}{Character string specifying the type of confidence interval. For the NICE and ICE approaches, the options are \code{"norm"}, \code{"basic"}, \code{"perc"} (default), and \code{"bca"}. For the AIPW approach, the options are \code{"wald"} (default) and \code{"wald_log"} (see Details). If \code{NULL}, the default for the corresponding approach is used.}
 
 \item{conf}{Numeric scalar specifying the level of the confidence interval. The default is \code{0.95}.}
 
-\item{boot_args}{A list of additional arguments to pass to the \code{\link[boot]{boot}} function. Note that this includes parallelization options.}
+\item{boot_args}{A list of additional arguments to pass to the \code{\link[boot]{boot}} function. Note that this includes parallelization options. Only used for the NICE and ICE approaches.}
 
-\item{boot.ci_args}{A list of additional arguments to pass to the \code{\link[boot]{boot.ci}} function}
+\item{boot.ci_args}{A list of additional arguments to pass to the \code{\link[boot]{boot.ci}} function. Only used for the NICE and ICE approaches.}
 
-\item{show_progress}{Logical scalar indicating whether to show a progress bar during bootstrap. Default is \code{TRUE}. The progress bar will not be displayed when parallelization is used.}
+\item{show_progress}{Logical scalar indicating whether to show a progress bar during bootstrap. Default is \code{TRUE}. The progress bar will not be displayed when parallelization is used. Only used for the NICE and ICE approaches.}
 }
 \value{
 An object of class "mia_ci". This object is a list with the following elements:
-\item{ci_1}{An object of class "boot.ci" which contains the output of the \code{\link[boot]{boot.ci}} function applied for the confidence interval around the mean under \code{X_values_1} in \code{\link{mia_nice}} or \code{\link{mia_ice}}.}
-\item{ci_2}{An object of class "boot.ci" which contains the output of the \code{\link[boot]{boot.ci}} function applied for the confidence interval around the mean under \code{X_values_2} in \code{\link{mia_nice}} or \code{\link{mia_ice}}. (if applicable).}
-\item{ci_contrast}{An object of class "boot.ci" which contains the output of the \code{\link[boot]{boot.ci}} function applied for the confidence interval around the contrast between mean under \code{X_values_1} versus \code{X_values_2} in \code{\link{mia_nice}} or \code{\link{mia_ice}} (if applicable).}
-\item{bres}{An object of class "boot" which contains the output of the \code{\link[boot]{boot}} function. Users can access the bootstrap replicates through the element \code{t} in this object.}
+\item{ci_1}{Confidence interval around the mean under \code{X_values_1}. An object of class "bootci" for the NICE and ICE approaches, and a numeric vector containing the lower and upper limits for the AIPW approach.}
+\item{ci_2}{Confidence interval around the mean under \code{X_values_2} (if applicable). Same format as \code{ci_1}.}
+\item{ci_contrast}{Confidence interval around the contrast between the means under \code{X_values_1} and \code{X_values_2} (if applicable). Same format as \code{ci_1}.}
+\item{bres}{An object of class "boot" containing the output of the \code{\link[boot]{boot}} function for the NICE and ICE approaches. Users can access the bootstrap replicates through the element \code{t} in this object. \code{NULL} for the AIPW approach.}
+\item{vcov_mean}{Estimated variance-covariance matrix of the conditional mean estimate(s) (AIPW approach only).}
+\item{vcov_mean_fold}{List of the variance-covariance matrices of the conditional mean estimate(s) within each fold (AIPW approach only).}
+\item{se}{Named numeric vector of estimated standard errors for the conditional mean estimate(s) and contrast (if applicable) on the original scale (AIPW approach only).}
 \item{...}{additional elements}
-
-Mathur MB, Seaman S, Zhang W, McGrath S, Shpitser I. (2026). \emph{Estimating conditional means under missingness-not-at-random with incomplete auxiliary variables}. \doi{10.13140/RG.2.2.30750.19524}.
 }
 \description{
-This function applies nonparametric bootstrap to construct confidence intervals around the conditional mean estimates obtained by \code{\link{mia_nice}} or \code{\link{mia_ice}}. This function is a wrapper for the \code{\link[boot]{boot}} and \code{\link[boot]{boot.ci}} functions from the \pkg{boot} package.
+This function constructs confidence intervals around the conditional mean estimates and contrasts obtained by \code{\link{mia_nice}}, \code{\link{mia_ice}}, or \code{\link{mia_aipw}}. For the NICE and ICE approaches, this function applies nonparametric bootstrap using the \code{\link[boot]{boot}} and \code{\link[boot]{boot.ci}} functions from the \pkg{boot} package. For the AIPW approach, this function constructs Wald confidence intervals using a robust sandwich variance estimator (see Details).
+}
+\details{
+\strong{Confidence intervals for the AIPW approach:}
+
+Wald confidence intervals are constructed using variance estimates based on the
+empirical second moments of the estimated influence functions. This corresponds
+to using a sandwich variance estimator for the outer regression. The delta
+method is used to estimate the variance of contrasts.
+
+Cross fitting is typically employed when estimating the nuisance functions
+using data-adaptive methods such as SuperLearner. In this case, the
+variance-covariance matrix of the conditional mean estimates is obtained by
+summing the fold-specific covariance matrices and dividing by the squared
+number of folds.
+
+Note that the validity of these confidence intervals relies on sufficiently fast
+convergence of both nuisance function estimators to the true nuisance functions
+(e.g., at rates of \eqn{o_p(n^{-1/4})} in L2 norm when cross fitting is performed),
+in addition to other regularity conditions. See Section 4.2 of the supplement
+of Mathur et al. (2026) for further discussion.
+
+When estimating a ratio, the confidence interval for the ratio can be
+constructed on the log scale and back-transformed to the original scale
+by specifying \code{type = "wald_log"}.
 }
 \examples{
 set.seed(1234)
@@ -55,5 +80,20 @@ res_ci
 res_par <- get_CI(res, n_boot = 100, type = 'perc',
                  boot_args = list(parallel = "snow", ncpus = 2))
 
+## Confidence intervals for the AIPW approach
+res_aipw <- mia_aipw(data = dat.sim,
+                    X_names = c("X1", "X2"),
+                    X_values_1 = c(0, 1), X_values_2 = c(0, 0),
+                    Y_model = Y ~ W + X1 + X2,
+                    pi_model = R_Y ~ W + X1 + X2,
+                    outer_model = psi_hat ~ X1 * X2)
+get_CI(res_aipw)
 
+}
+\references{
+Mathur MB, Seaman S, Zhang W, McGrath S, Shpitser I. (2026). \emph{Estimating conditional means under missingness-not-at-random with incomplete auxiliary variables}. \doi{10.13140/RG.2.2.30750.19524}.
+}
+\seealso{
+\code{\link{mia_nice}}, \code{\link{mia_ice}}, \code{\link{mia_aipw}},
+\code{\link{print.mia_ci}}
 }
