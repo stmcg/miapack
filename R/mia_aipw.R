@@ -11,10 +11,6 @@
 #' \mid X=x, R_W = R_X = 1 \, ].
 #' }
 #' where \eqn{R_W}, \eqn{R_X}, and \eqn{R_Y} are indicators of non-missing values of \eqn{W}, \eqn{X}, and \eqn{Y}, respectively.
-#' The AIPW approach creates a pseudo-outcome using estimates
-#' of the conditional outcome mean and the probability that \eqn{Y} is
-#' observed, and then regresses this pseudo-outcome on \eqn{X}
-#' (see the \strong{Estimation algorithm} section for more details).
 #' The function supports estimating \eqn{\mu_{\text{MIA}}(x_1)} and
 #' \eqn{\mu_{\text{MIA}}(x_2)}, as well as differences and ratios between these
 #' quantities.
@@ -32,8 +28,8 @@
 #' contrast to use when comparing \eqn{\mu_{\text{MIA}}(x_1)} and
 #' \eqn{\mu_{\text{MIA}}(x_2)}. Options are \code{"difference"},
 #' \code{"ratio"}, and \code{"none"}.
-#' @param Y_model Formula for the outcome model \eqn{Q(X,W)}. As in
-#' \code{\link{mia_ice}}, the left-hand side must be \code{Y}. The auxiliary
+#' @param Y_model Formula for the outcome model \eqn{Q(X,W)}.
+#' The left-hand side must be \code{Y}. The auxiliary
 #' variables \eqn{W} are taken to be the variables on the right-hand side that
 #' are not listed in \code{X_names}.
 #' @param pi_model Formula for the outcome-observation model
@@ -101,6 +97,26 @@
 #' \code{\link{print.mia}}, \code{\link{get_CI}}
 #'
 #' @details
+#'
+#' The AIPW approach is based on re-expressing the identifying functional as
+#' \deqn{
+#' \mu_{\text{MIA}}(x) = E[\psi \mid X=x, R_W = R_X = 1],
+#' }
+#' where \eqn{\psi} is a pseudo-outcome defined among units with \eqn{X} and
+#' \eqn{W} observed as
+#' \deqn{
+#' \psi = Q(X,W) + \frac{R_Y}{\pi(X,W)} \{Y - Q(X,W)\}.
+#' }
+#' Here, \eqn{Q(X,W) = E[Y \mid X,W,R_X = R_W = R_Y = 1]} is the conditional
+#' outcome mean among complete cases and
+#' \eqn{\pi(X,W) = P(R_Y = 1 \mid X,W,R_W = R_X = 1)} is the conditional
+#' probability that \eqn{Y} is observed among units with \eqn{X} and \eqn{W}
+#' observed.
+#'
+#' To estimate \eqn{\mu_{\text{MIA}}(x)}, we replace \eqn{Q(X,W)} and
+#' \eqn{\pi(X,W)} by their estimates in the expression for \eqn{\psi},
+#' regress the resulting pseudo-outcomes on \eqn{X}, and take the
+#' prediction at \eqn{X=x}.
 #'
 #' \strong{Nuisance function estimation:}
 #'

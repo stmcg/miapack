@@ -47,13 +47,14 @@ This function implements the marginalization over incomplete auxiliaries (MIA) m
 \mu_{\text{MIA}}(x) = \int_{w} E [ Y | X=x, W=w, M=1 ] p( w | X=x, R_W = R_X = 1 ) dw,
 }
 where \eqn{R_W} and \eqn{R_X} are indicators of non-missing values of \eqn{W} and \eqn{X}, respectively, and \eqn{M} is an indicator of a complete case pattern (i.e., \eqn{Y}, \eqn{X}, and \eqn{W} are non-missing).
-This function uses a plug-in estimator of the functional represented as
-\deqn{
-\mu_{\text{MIA}}(x) = E [ \, E [ Y | X, W, M=1 ] \mid X=x, R_W = R_X = 1 \, ]
-}
 The function supports estimating the identifying functionals of \eqn{\mu_{\text{MIA}}(x_1)} and \eqn{\mu_{\text{MIA}}(x_2)} as well as contrasts between them (differences, ratios).
 }
 \details{
+The ICE approach uses a plug-in estimator of the functional represented as
+\deqn{
+\mu_{\text{MIA}}(x) = E [ \, E [ Y | X, W, M=1 ] \mid X=x, R_W = R_X = 1 \, ]
+}
+
 \strong{Estimation algorithm:}
 
 \emph{Step 1:} One fits a model for the conditional outcome mean \eqn{g(x, w) = E [ Y | X=x, W=w, M=1 ]} using the complete cases (i.e., units with \eqn{Y}, \eqn{X}, and \eqn{W} observed). Let \eqn{\hat{g}(x, w)} denote the fitted model.
