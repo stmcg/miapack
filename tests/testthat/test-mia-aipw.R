@@ -359,3 +359,38 @@ test_that("mia_aipw point estimate matches saturated cell mean", {
   expect_equal(res$mean_est_1, 1.976309306, tolerance = 1e-5)
   expect_equal(res$mean_est_2, -0.03225690983, tolerance = 1e-5)
 })
+
+test_that("mia_aipw handles binary outcomes coded as 0/1 or as a factor", {
+  dat <- data.frame(X = rep(0:1, each = 10),
+                    W = rep(0:1, each = 5, times = 2),
+                    Y = c(0, 0, 0, 1, NA,
+                          0, 1, NA, NA, NA,
+                          0, 1, NA, NA, NA,
+                          0, 1, 1, 1, NA))
+
+  fit_aipw <- function(data){
+    mia_aipw(data = data, X_names = "X",
+             X_values_1 = 1, X_values_2 = 0,
+             Y_model = Y ~ W * X, pi_model = R_Y ~ W * X,
+             outer_model = psi_hat ~ X, n_folds = 1)
+  }
+
+  res_num <- fit_aipw(dat)
+  dat$Y <- factor(dat$Y, levels = c(0, 1), labels = c("No event", "Event"))
+  res_factor <- fit_aipw(dat)
+
+  # Both levels of W are equally frequent within each level of X.
+  # With saturated models, the estimates average the two observed proportions.
+  expect_equal(res_num$mean_est_1, (1/2 + 3/4) / 2)
+  expect_equal(res_num$mean_est_2, (1/4 + 1/2) / 2)
+  expect_equal(res_num$contrast_est, 0.25)
+
+  expect_equal(res_num$Y_type, 'binary')
+  expect_equal(res_factor$Y_type, 'binary')
+  expect_true(all(is.finite(res_factor$psi_hat)))
+  expect_equal(stats::nobs(res_factor$fit_outer[[1]]), nrow(dat))
+  expect_equal(res_factor$psi_hat, res_num$psi_hat, tolerance = 1e-12)
+  expect_equal(res_factor$mean_est_1, res_num$mean_est_1, tolerance = 1e-12)
+  expect_equal(res_factor$mean_est_2, res_num$mean_est_2, tolerance = 1e-12)
+  expect_equal(res_factor$contrast_est, res_num$contrast_est, tolerance = 1e-12)
+})

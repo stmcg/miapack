@@ -11,10 +11,6 @@
 #' \mid X=x, R_W = R_X = 1 \, ].
 #' }
 #' where \eqn{R_W}, \eqn{R_X}, and \eqn{R_Y} are indicators of non-missing values of \eqn{W}, \eqn{X}, and \eqn{Y}, respectively.
-#' The AIPW approach creates a pseudo-outcome using estimates
-#' of the conditional outcome mean and the probability that \eqn{Y} is
-#' observed, and then regresses this pseudo-outcome on \eqn{X}
-#' (see the \strong{Estimation algorithm} section for more details).
 #' The function supports estimating \eqn{\mu_{\text{MIA}}(x_1)} and
 #' \eqn{\mu_{\text{MIA}}(x_2)}, as well as differences and ratios between these
 #' quantities.
@@ -32,8 +28,8 @@
 #' contrast to use when comparing \eqn{\mu_{\text{MIA}}(x_1)} and
 #' \eqn{\mu_{\text{MIA}}(x_2)}. Options are \code{"difference"},
 #' \code{"ratio"}, and \code{"none"}.
-#' @param Y_model Formula for the outcome model \eqn{Q(X,W)}. As in
-#' \code{\link{mia_ice}}, the left-hand side must be \code{Y}. The auxiliary
+#' @param Y_model Formula for the outcome model \eqn{Q(X,W)}.
+#' The left-hand side must be \code{Y}. The auxiliary
 #' variables \eqn{W} are taken to be the variables on the right-hand side that
 #' are not listed in \code{X_names}.
 #' @param pi_model Formula for the outcome-observation model
@@ -101,6 +97,26 @@
 #' \code{\link{print.mia}}, \code{\link{get_CI}}
 #'
 #' @details
+#'
+#' The AIPW approach is based on re-expressing the identifying functional as
+#' \deqn{
+#' \mu_{\text{MIA}}(x) = E[\psi \mid X=x, R_W = R_X = 1],
+#' }
+#' where \eqn{\psi} is a pseudo-outcome defined among units with \eqn{X} and
+#' \eqn{W} observed as
+#' \deqn{
+#' \psi = Q(X,W) + \frac{R_Y}{\pi(X,W)} \{Y - Q(X,W)\}.
+#' }
+#' Here, \eqn{Q(X,W) = E[Y \mid X,W,R_X = R_W = R_Y = 1]} is the conditional
+#' outcome mean among complete cases and
+#' \eqn{\pi(X,W) = P(R_Y = 1 \mid X,W,R_W = R_X = 1)} is the conditional
+#' probability that \eqn{Y} is observed among units with \eqn{X} and \eqn{W}
+#' observed.
+#'
+#' To estimate \eqn{\mu_{\text{MIA}}(x)}, we replace \eqn{Q(X,W)} and
+#' \eqn{\pi(X,W)} by their estimates in the expression for \eqn{\psi},
+#' regress the resulting pseudo-outcomes on \eqn{X}, and take the
+#' prediction at \eqn{X=x}.
 #'
 #' \strong{Nuisance function estimation:}
 #'
@@ -391,6 +407,14 @@ mia_aipw <- function(data, X_names, X_values_1, X_values_2 = NULL,
     }
   }
 
+  # Coding binary factor outcomes as 0/1
+  if (Y_type == 'binary' && is.factor(data_outer$Y)){
+    if (nlevels(data_outer$Y) != 2){
+      stop("When Y_type = 'binary', a factor Y must have exactly two levels.", call. = FALSE)
+    }
+    data_outer$Y <- as.numeric(data_outer$Y == levels(data_outer$Y)[2])
+  }
+
   # SuperLearner is an optional dependency
   if ((Y_method == 'SuperLearner' || pi_method == 'SuperLearner') &&
       !requireNamespace("SuperLearner", quietly = TRUE)){
@@ -535,6 +559,11 @@ mia_aipw <- function(data, X_names, X_values_1, X_values_2 = NULL,
                   ". Consider using fewer folds or simplifying outer_model."),
            call. = FALSE)
     })
+    if (anyNA(stats::coef(fit_outer[[j]]))){
+      warning(paste0("The outer regression model does not have full rank in fold ", j,
+                     ". The conditional mean may not be estimable at the specified predictor values. Consider simplifying 'outer_model' or using fewer folds."),
+              call. = FALSE)
+    }
 
     # Fold-specific prediction at X_values_1
     mean_est_1_fold[j] <- get_aipw_mean(
@@ -639,26 +668,15 @@ get_aipw_SL_Y <- function(Y, Y_type){
     return(as.numeric(Y))
   }
 
-  if (is.factor(Y)){
-    Y_drop <- droplevels(Y)
-    if (nlevels(Y_drop) != 2){
-      stop("When Y_method = 'SuperLearner' and Y_type = 'binary', a factor Y must have exactly two observed levels in each training sample.", call. = FALSE)
-    }
-    return(as.numeric(Y_drop == levels(Y_drop)[2]))
+  if ((!is.numeric(Y) && !is.logical(Y)) || !all(Y %in% c(0, 1))){
+    stop("When Y_method = 'SuperLearner' and Y_type = 'binary', Y must be coded as 0/1, logical, or a two-level factor.", call. = FALSE)
   }
 
-  if (is.logical(Y)){
-    return(as.numeric(Y))
+  if (length(unique(Y)) < 2){
+    stop("When Y_method = 'SuperLearner' and Y_type = 'binary', both outcome values must be observed in each training sample.", call. = FALSE)
   }
 
-  if (is.numeric(Y)){
-    Y_values <- sort(unique(Y))
-    if (all(Y_values %in% c(0, 1))){
-      return(as.numeric(Y))
-    }
-  }
-
-  stop("When Y_method = 'SuperLearner' and Y_type = 'binary', Y must be coded as 0/1, logical, or a two-level factor.", call. = FALSE)
+  return(as.numeric(Y))
 }
 
 get_aipw_SL_X <- function(formula, data_train, data_test){
