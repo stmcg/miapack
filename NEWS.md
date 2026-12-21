@@ -1,4 +1,4 @@
-# miapack 0.3.0 (TBD)
+# miapack 0.3.0 (2026-12-21)
 
 * Added the `mia_aipw` function which implements an augmented inverse probability weighted (AIPW) type estimator
 * Added Wald confidence intervals for the AIPW approach to `get_CI`

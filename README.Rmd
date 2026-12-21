@@ -51,7 +51,7 @@ The MIA method estimates the conditional outcome mean $\mu_{\text{MIA}}(x)$, whi
 
 The package provides three estimators of this identifying functional, referred to as the noniterative conditional expectation (NICE), iterative conditional expectation (ICE), and augmented inverse probability weighted (AIPW) approaches. The `mia_nice`, `mia_ice`, and `mia_aipw` functions implement these approaches, respectively. Each function obtains point estimates of the identifying functionals of $\mu_{\text{MIA}}(x_1)$ and $\mu_{\text{MIA}}(x_2)$ as well as contrasts between them (differences, ratios). 
 
-An example of the AIPW approach is given below. Examples of the NICE and ICE approaches are given in [this vignette](docs/nice-ice.md).
+An example of the AIPW approach is given below. Examples of the NICE and ICE approaches are given in [this vignette](https://github.com/stmcg/miapack/blob/main/docs/nice-ice.md).
 
 #### MIA Method via Augmented Inverse Probability Weighting
 
