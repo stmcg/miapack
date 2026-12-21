@@ -59,13 +59,11 @@ dat.sim[1:10,]
 #### MIA Method
 
 The MIA method estimates the conditional outcome mean
-$`\mu_{\text{MIA}}(x)`$, which is identified by
-``` math
-\int_{w} E [ Y | X=x, W=w, M=1 ] p( w | X=x, R_W = R_X = 1 ) dw
-```
-where $`R_W`$ and $`R_X`$ are indicators of non-missing values of $`W`$
-and $`X`$, respectively, and $`M`$ is an indicator of a complete case
-pattern (i.e., $`Y`$, $`X`$, and $`W`$ are non-missing).
+$\mu_{\text{MIA}}(x)$, which is identified by
+$$\int_{w} E [ Y | X=x, W=w, M=1 ] p( w | X=x, R_W = R_X = 1 ) dw$$
+where $R_W$ and $R_X$ are indicators of non-missing values of $W$ and
+$X$, respectively, and $M$ is an indicator of a complete case pattern
+(i.e., $Y$, $X$, and $W$ are non-missing).
 
 The package provides three estimators of this identifying functional,
 referred to as the noniterative conditional expectation (NICE),
@@ -73,71 +71,67 @@ iterative conditional expectation (ICE), and augmented inverse
 probability weighted (AIPW) approaches. The `mia_nice`, `mia_ice`, and
 `mia_aipw` functions implement these approaches, respectively. Each
 function obtains point estimates of the identifying functionals of
-$`\mu_{\text{MIA}}(x_1)`$ and $`\mu_{\text{MIA}}(x_2)`$ as well as
-contrasts between them (differences, ratios).
+$\mu_{\text{MIA}}(x_1)$ and $\mu_{\text{MIA}}(x_2)$ as well as contrasts
+between them (differences, ratios).
 
 An example of the AIPW approach is given below. Examples of the NICE and
-ICE approaches are given in [this vignette](docs/nice-ice.md).
+ICE approaches are given in [this
+vignette](https://github.com/stmcg/miapack/blob/main/docs/nice-ice.md).
 
 #### MIA Method via Augmented Inverse Probability Weighting
 
 The `mia_aipw` function implements the AIPW approach to estimate
-$`\mu_{\text{MIA}}(x)`$. The AIPW approach is based on re-expressing the
+$\mu_{\text{MIA}}(x)$. The AIPW approach is based on re-expressing the
 identifying functional as
-``` math
-\mu_{\text{MIA}}(x) = E [ \psi \mid X=x, R_W = R_X = 1 ]
-```
-where $`\psi`$ is a pseudo-outcome defined among units with $`X`$ and
-$`W`$ observed as
-``` math
-\psi = Q(X,W) + \frac{R_Y}{\pi(X,W)} \{Y - Q(X,W)\}
-```
-and $`R_Y`$ is an indicator of a non-missing value of $`Y`$. Here,
-$`Q(X,W) = E [ Y \mid X,W,M=1 ]`$ is the conditional outcome mean among
-complete cases and $`\pi(X,W) = P(R_Y = 1 \mid X,W,R_W = R_X = 1)`$ is
-the conditional probability that $`Y`$ is observed among units with
-$`X`$ and $`W`$ observed.
+$$\mu_{\text{MIA}}(x) = E [ \psi \mid X=x, R_W = R_X = 1 ]$$ where
+$\psi$ is a pseudo-outcome defined among units with $X$ and $W$ observed
+as $$\psi = Q(X,W) + \frac{R_Y}{\pi(X,W)} \{Y - Q(X,W)\}$$ and $R_Y$ is
+an indicator of a non-missing value of $Y$. Here,
+$Q(X,W) = E [ Y \mid X,W,M=1 ]$ is the conditional outcome mean among
+complete cases and $\pi(X,W) = P(R_Y = 1 \mid X,W,R_W = R_X = 1)$ is the
+conditional probability that $Y$ is observed among units with $X$ and
+$W$ observed.
 
 Specifically, the AIPW approach involves (i) estimating the nuisance
-functions $`Q(X,W)`$ and $`\pi(X,W)`$, (ii) substituting their estimates
+functions $Q(X,W)$ and $\pi(X,W)$, (ii) substituting their estimates
 into the expression above to compute the estimated pseudo-outcome
-$`\hat{\psi}`$ for each unit with $`X`$ and $`W`$ observed, and (iii)
-regressing these estimated pseudo-outcomes on $`X`$ and taking the
-prediction at $`X = x`$ as the estimate of $`\mu_{\text{MIA}}(x)`$.
+$\hat{\psi}$ for each unit with $X$ and $W$ observed, and (iii)
+regressing these estimated pseudo-outcomes on $X$ and taking the
+prediction at $X = x$ as the estimate of $\mu_{\text{MIA}}(x)$.
 
 The `mia_aipw` function requires specifying the following regression
 models:
 
 - `Y_model`: Formula for the outcome model
-  $`Q(X,W) = E [ Y \mid X,W,M=1 ]`$.
-- `pi_model`: Formula for the model for the probability that $`Y`$ is
-  observed, $`\pi(X,W) = P(R_Y = 1 \mid X,W,R_W = R_X = 1)`$. The
+  $Q(X,W) = E [ Y \mid X,W,M=1 ]$.
+- `pi_model`: Formula for the model for the probability that $Y$ is
+  observed, $\pi(X,W) = P(R_Y = 1 \mid X,W,R_W = R_X = 1)$. The
   left-hand side must be `R_Y`, which is generated internally.
 - `outer_model`: Formula for the outer regression of the estimated
-  pseudo-outcomes on $`X`$, corresponding to
-  $`E [ \hat{\psi} \mid X,R_W = R_X = 1 ]`$. The left-hand side must be
-  `psi_hat`, which denotes the estimated pseudo-outcome $`\hat{\psi}`$
-  obtained by replacing $`Q(X,W)`$ and $`\pi(X,W)`$ with their estimates
-  in the expression above, and the right-hand side may depend only on
-  the variable(s) in `X_names`.
+  pseudo-outcomes on $X$, corresponding to
+  $E [ \hat{\psi} \mid X,R_W = R_X = 1 ]$. The left-hand side must be
+  `psi_hat`, which denotes the estimated pseudo-outcome $\hat{\psi}$
+  obtained by replacing $Q(X,W)$ and $\pi(X,W)$ with their estimates in
+  the expression above, and the right-hand side may depend only on the
+  variable(s) in `X_names`.
 
-The nuisance functions $`Q(X,W)`$ and $`\pi(X,W)`$ can be estimated
-using generalized linear models or SuperLearner, as specified by
-`Y_method` and `pi_method`, respectively. The outer regression is fit
-using a linear model. The `mia_aipw` function also supports cross
-fitting, where the nuisance functions are estimated in a separate
-subsample from that used to fit the outer regression.
+The nuisance functions $Q(X,W)$ and $\pi(X,W)$ can be estimated using
+generalized linear models or SuperLearner, as specified by `Y_method`
+and `pi_method`, respectively. The outer regression is fit using a
+linear model. The `mia_aipw` function also supports cross fitting, where
+the nuisance functions are estimated in a separate subsample from that
+used to fit the outer regression.
 
-The function also requires specifying the names of the variable(s) $`X`$
-by `X_names` and their values $`x_1`$ by `X_values_1`. Optionally, a
-second set of values $`x_2`$ can be specified by `X_values_2`.
+The function also requires specifying the names of the variable(s) $X$
+by `X_names` and their values $x_1$ by `X_values_1`. Optionally, a
+second set of values $x_2$ can be specified by `X_values_2`.
 
 An application of `mia_aipw` to estimate
-$`\mu_{\text{MIA}}(x_{1,1} = 0, x_{1,2} = 1)`$ and
-$`\mu_{\text{MIA}}(x_{2,1} = 0, x_{2,2} = 0)`$ as well as their
-difference is given below. Here we estimate both nuisance functions
-using generalized linear models and specify an outer regression model
-that is saturated with respect to the binary predictors `X1` and `X2`.
+$\mu_{\text{MIA}}(x_{1,1} = 0, x_{1,2} = 1)$ and
+$\mu_{\text{MIA}}(x_{2,1} = 0, x_{2,2} = 0)$ as well as their difference
+is given below. Here we estimate both nuisance functions using
+generalized linear models and specify an outer regression model that is
+saturated with respect to the binary predictors `X1` and `X2`.
 
 ``` r
 res_aipw <- mia_aipw(data = dat.sim,
