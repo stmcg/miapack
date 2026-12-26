@@ -102,3 +102,59 @@ test_that("mia_nice bootstrap CI with contrast_type = 'none'", {
   expect_true(is.null(res_ci$ci_contrast))  # No contrast CI when contrast_type = 'none'
 })
 
+test_that("bootstrap get_CI exposes lo and hi bounds across interval types", {
+  set.seed(1234)
+  n <- 150
+  dat <- data.frame(X = rep(c(0, 1), length.out = n), W = rbinom(n, 1, 0.5))
+  dat$Y <- 1 + 2 * dat$X + dat$W + rnorm(n)
+
+  fit <- mia_ice(
+    data = dat,
+    X_names = 'X',
+    X_values_1 = 1,
+    X_values_2 = 0,
+    Y_model = Y ~ W + X,
+    outer_model = g_hat ~ X
+  )
+
+  slot_map <- c(norm = 'normal', basic = 'basic', perc = 'percent', bca = 'bca')
+  for (tp in names(slot_map)) {
+    set.seed(1234)
+    ci <- get_CI(fit, n_boot = 200, type = tp, conf = 0.95, show_progress = FALSE)
+    slot <- slot_map[[tp]]
+
+    for (elem in c('ci_1', 'ci_2', 'ci_contrast')) {
+      ci_obj <- ci[[elem]]
+      expect_s3_class(ci_obj, 'mia_bootci')
+      expect_s3_class(ci_obj, 'bootci')
+      mat <- ci_obj[[slot]]
+      expect_equal(ci_obj$lo, unname(mat[1, ncol(mat) - 1]))
+      expect_equal(ci_obj$hi, unname(mat[1, ncol(mat)]))
+      expect_true(ci_obj$lo < ci_obj$hi)
+    }
+
+    expect_output(print(ci$ci_contrast), "BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS")
+    expect_output(print(ci), "BOOTSTRAP CONFIDENCE INTERVALS FOR MIA METHOD")
+  }
+})
+
+test_that("mia_nice bootstrap CIs expose lo and hi bounds", {
+  set.seed(1234)
+  res <- mia_nice(
+    data = dat.sim,
+    X_names = c("X1", "X2"),
+    X_values_1 = c(0, 1), X_values_2 = c(0, 0),
+    Y_model = Y ~ W + X1 + X2, W_model = W ~ X1 + X2
+  )
+
+  set.seed(1234)
+  res_ci <- get_CI(res, n_boot = 50, type = 'perc', show_progress = FALSE)
+
+  expect_equal(res_ci$ci_1$lo, res_ci$ci_1$percent[4])
+  expect_equal(res_ci$ci_1$hi, res_ci$ci_1$percent[5])
+  expect_equal(res_ci$ci_2$lo, res_ci$ci_2$percent[4])
+  expect_equal(res_ci$ci_2$hi, res_ci$ci_2$percent[5])
+  expect_equal(res_ci$ci_contrast$lo, res_ci$ci_contrast$percent[4])
+  expect_equal(res_ci$ci_contrast$hi, res_ci$ci_contrast$percent[5])
+})
+
