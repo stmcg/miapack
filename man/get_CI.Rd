@@ -31,7 +31,7 @@ get_CI(
 }
 \value{
 An object of class "mia_ci". This object is a list with the following elements:
-\item{ci_1}{Confidence interval around the mean under \code{X_values_1}. An object of class "bootci" for the NICE and ICE approaches, and a numeric vector containing the lower and upper limits for the AIPW approach.}
+\item{ci_1}{Confidence interval around the mean under \code{X_values_1}. An object of class \code{"mia_bootci"} (inheriting from \code{"bootci"}) with elements \code{lo} and \code{hi} for the lower and upper confidence limits (in addition to the standard \code{"bootci"} elements) for the NICE and ICE approaches, and a numeric vector containing the lower and upper limits for the AIPW approach.}
 \item{ci_2}{Confidence interval around the mean under \code{X_values_2} (if applicable). Same format as \code{ci_1}.}
 \item{ci_contrast}{Confidence interval around the contrast between the means under \code{X_values_1} and \code{X_values_2} (if applicable). Same format as \code{ci_1}.}
 \item{bres}{An object of class "boot" containing the output of the \code{\link[boot]{boot}} function for the NICE and ICE approaches. Users can access the bootstrap replicates through the element \code{t} in this object. \code{NULL} for the AIPW approach.}

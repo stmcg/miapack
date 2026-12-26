@@ -160,7 +160,31 @@ print.mia_ci <- function(x, digits = 4, ...){
 
 get_ci_bounds <- function(ci){
   if (inherits(ci, 'bootci')){
+    if (!is.null(ci$lo) && !is.null(ci$hi)){
+      return(c(ci$lo, ci$hi))
+    }
     return(utils::tail(as.numeric(ci[[4]]), 2))
   }
   return(ci)
+}
+
+
+#' Print method for objects of class "mia_bootci"
+#'
+#' Print method for objects of class "mia_bootci"
+#'
+#' @param x Object of class "mia_bootci".
+#' @param ... Other arguments passed to the \code{"bootci"} print method.
+#' @return Invisibly returns \code{x}.
+#' @seealso \code{\link{get_CI}}
+#'
+#' @export
+
+print.mia_bootci <- function(x, ...){
+  x_bootci <- x
+  x_bootci$lo <- NULL
+  x_bootci$hi <- NULL
+  class(x_bootci) <- setdiff(class(x_bootci), 'mia_bootci')
+  print(x_bootci, ...)
+  invisible(x)
 }
